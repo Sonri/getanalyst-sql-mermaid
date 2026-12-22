@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Генератор учебной ER-схемы и PostgreSQL-запроса по вопросу на русском языке через LLM и Mermaid Ink.">
+  <meta name="theme-color" content="#f4f6f1">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <title>Схема → SQL — генератор ER и PostgreSQL</title>
+</head>
+<body id="top">
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#top" aria-label="Схема SQL — наверх">
+        <span class="brand-mark"><i data-lucide="database" aria-hidden="true"></i></span>
+        <span>схема<span class="brand-arrow">→</span>sql</span>
+      </a>
+      <div class="security-note"><i data-lucide="lock-keyhole" aria-hidden="true"></i> API-ключи остаются на сервере</div>
+    </div>
+  </header>
+
+  <main class="shell" id="main">
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <p class="overline">GETANALYST · AI WORKSHOP</p>
+        <h1 id="page-title">Из вопроса —<br><span>в схему и SQL.</span></h1>
+      </div>
+      <p class="intro-copy">LLM проектирует учебную базу данных, программа строит ER-диаграмму и проверяет read-only запрос PostgreSQL. Вы видите не только ответ, но и его логику и допущения.</p>
+    </section>
+
+    <div class="workspace">
+      <section class="composer" aria-labelledby="composer-title">
+        <div class="section-heading">
+          <span class="step-icon"><i data-lucide="message-square-text" aria-hidden="true"></i></span>
+          <div><h2 id="composer-title">Параметры генерации</h2><p>Опишите результат обычным языком</p></div>
+        </div>
+
+        <form id="query-form" novalidate>
+          <div class="field question-field">
+            <div class="label-row"><label for="question">Вопрос к данным</label><span id="char-count">0 / 1000</span></div>
+            <textarea id="question" name="question" rows="6" maxlength="1000" required placeholder="Например: Показать всех клиентов, у которых больше 3 заказов" aria-describedby="question-help"></textarea>
+            <p class="field-help" id="question-help">Ctrl + Enter — запустить генерацию</p>
+          </div>
+
+          <div class="examples" aria-label="Примеры вопросов">
+            <span>Попробовать:</span>
+            <button type="button" class="example" data-query="Показать всех клиентов, у которых больше 3 заказов">Клиенты с 3+ заказами</button>
+            <button type="button" class="example" data-query="Найти товары, которые ни разу не заказывали">Товары без заказов</button>
+            <button type="button" class="example" data-query="Показать выручку по месяцам за последний год">Выручка по месяцам</button>
+          </div>
+
+          <div class="field">
+            <label for="model">Модель LLM</label>
+            <div class="select-wrap"><select id="model" name="model"></select><i data-lucide="chevron-down" aria-hidden="true"></i></div>
+          </div>
+
+          <div class="field temperature-field">
+            <div class="label-row"><label for="temperature">Температура</label><output id="temperature-value" for="temperature">0.1</output></div>
+            <input id="temperature" name="temperature" type="range" min="0" max="1" step="0.1" value="0.1">
+            <div class="range-labels"><span>точнее</span><span>разнообразнее</span></div>
+            <p class="field-help">Для схем и SQL рекомендуется 0–0,3.</p>
+          </div>
+
+          <button class="primary-button" id="generate-button" type="submit">
+            <span class="button-content"><i data-lucide="sparkles" aria-hidden="true"></i><span>Сгенерировать</span></span>
+            <i data-lucide="arrow-up-right" aria-hidden="true"></i>
+          </button>
+          <p class="cost-note">Один вызов LLM; ещё один — только для исправления ошибки.</p>
+          <div class="error-message" id="form-error" role="alert" hidden></div>
+        </form>
+
+        <div class="composer-footnote"><i data-lucide="shield-check" aria-hidden="true"></i><p>SQL только формируется и проверяется. Программа не подключается к вашей БД и не выполняет запрос.</p></div>
+      </section>
+
+      <section class="output-panel" aria-label="Результат генерации" aria-live="polite">
+        <div class="empty-state" id="empty-state">
+          <div class="empty-illustration" aria-hidden="true"><i data-lucide="network"></i><span class="illustration-line line-one"></span><span class="illustration-line line-two"></span></div>
+          <p class="overline">ER → SQL → ОБЪЯСНЕНИЕ</p>
+          <h2>Здесь появится вся цепочка</h2>
+          <p>Схема будет придумана под ваш вопрос. Диаграмма, запрос и пояснение будут использовать одну и ту же структуру данных.</p>
+        </div>
+
+        <div class="loading-state" id="loading-state" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          <h2>Проектирую схему и проверяю SQL</h2>
+          <p>Обычно это занимает до минуты. Не закрывайте страницу.</p>
+        </div>
+
+        <div id="results" hidden>
+          <div class="result-topline">
+            <div><p class="overline">ГОТОВО</p><h2 id="schema-title"></h2></div>
+            <span class="status-badge" id="mode-badge">LLM</span>
+          </div>
+          <div class="meta-row"><span id="model-meta"></span><span id="temperature-meta"></span><span>PostgreSQL</span></div>
+
+          <section class="result-section" aria-labelledby="diagram-title">
+            <div class="result-section-header">
+              <div><span class="section-number">01</span><h3 id="diagram-title">ER-диаграмма</h3></div>
+              <a id="editor-link" class="text-link" href="https://mermaid.live/" target="_blank" rel="noopener noreferrer">Открыть в редакторе <i data-lucide="external-link" aria-hidden="true"></i></a>
+            </div>
+            <div class="diagram-frame" id="diagram-frame">
+              <img id="diagram-image" alt="ER-диаграмма сгенерированной базы данных">
+              <div class="diagram-fallback" id="diagram-fallback" hidden><div id="local-diagram" class="local-diagram" role="img" aria-label="Локальный рендер ER-диаграммы"></div><p id="diagram-notice">Mermaid Ink недоступен — диаграмма построена локально тем же Mermaid-кодом.</p></div>
+            </div>
+            <div class="diagram-caption"><span>Рендер через открытый Mermaid Ink API</span><a href="https://mermaid.ink/" target="_blank" rel="noopener noreferrer">mermaid.ink</a></div>
+          </section>
+
+          <section class="result-section" aria-labelledby="schema-structure-title">
+            <div class="result-section-header"><div><span class="section-number">02</span><h3 id="schema-structure-title">Структура таблиц</h3></div></div>
+            <div class="schema-grid" id="schema-grid"></div>
+          </section>
+
+          <section class="result-section" aria-labelledby="sql-title">
+            <div class="result-section-header">
+              <div><span class="section-number">03</span><h3 id="sql-title">SQL-запрос</h3></div>
+              <button class="secondary-button" type="button" data-copy="sql"><i data-lucide="copy" aria-hidden="true"></i> Копировать</button>
+            </div>
+            <pre class="sql-code"><code id="sql-output"></code></pre>
+          </section>
+
+          <section class="result-section explanation-section" aria-label="Объяснение и допущения">
+            <article><div class="mini-heading"><i data-lucide="message-circle-more" aria-hidden="true"></i><h3>Как работает запрос</h3></div><p id="explanation-output"></p></article>
+            <article><div class="mini-heading"><i data-lucide="circle-help" aria-hidden="true"></i><h3>Допущения</h3></div><p id="assumptions-output"></p></article>
+          </section>
+
+          <details class="mermaid-details">
+            <summary><span><i data-lucide="code-2" aria-hidden="true"></i> Mermaid-код диаграммы</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+            <div class="details-body"><button class="secondary-button" type="button" data-copy="mermaid"><i data-lucide="copy" aria-hidden="true"></i> Копировать код</button><pre><code id="mermaid-output"></code></pre></div>
+          </details>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell footer"><p>Учебный проект: LLM + JavaScript + Netlify Functions + Mermaid Ink</p><p>Схема предположительная — сверяйте SQL с реальной БД.</p></footer>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

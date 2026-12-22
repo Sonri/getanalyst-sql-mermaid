@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Python · Схема → SQL</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f4f6f1;color:#183832;font:16px/1.6 Arial,sans-serif}main{width:min(1080px,calc(100% - 32px));margin:40px auto}h1{line-height:1.15}h1 span{color:#287466}.layout{display:grid;grid-template-columns:340px 1fr;gap:20px}section{padding:24px;border:1px solid #d7ded2;border-radius:18px;background:#fcfdf9}label{display:block;margin:18px 0 6px;font-weight:600}textarea,select{width:100%;padding:12px;border:1px solid #bdcabc;border-radius:10px;background:white;color:inherit}textarea{min-height:140px;resize:vertical}input[type=range]{width:100%;min-height:40px}button{min-height:46px;margin-top:22px;padding:10px 18px;border:0;border-radius:10px;background:#183f37;color:white;font-weight:600;cursor:pointer}button:disabled{opacity:.6}.hint,.meta{color:#5a6f69;font-size:13px}.error{padding:12px;color:#a52b2b}.hidden{display:none}img{max-width:100%}pre{padding:16px;overflow:auto;white-space:pre-wrap;border-radius:12px;background:#18322e;color:#eef6d8;font:13px/1.6 monospace}.schema{white-space:pre-wrap;color:#3c5851;font-size:14px}.result-block{margin-top:22px}@media(max-width:800px){.layout{grid-template-columns:1fr}}:focus-visible{outline:3px solid #287466;outline-offset:3px}
+  </style>
+</head>
+<body><main>
+  <h1>Python: из вопроса <span>в схему и SQL</span></h1>
+  <p class="hint">Flask-прототип production-приложения. Ключи читаются из .env только на сервере.</p>
+  <div class="layout">
+    <section><form id="form">
+      <label for="question">Вопрос к данным</label><textarea id="question" required placeholder="Показать всех клиентов, у которых больше 3 заказов"></textarea>
+      <label for="model">Модель LLM</label><select id="model">{% for model in config.llm.models %}<option value="{{ model.id }}" {% if model.id == config.llm.defaultModel %}selected{% endif %}>{{ config.llm.providers[model.provider].label }} · {{ model.label }}</option>{% endfor %}</select>
+      <label for="temperature">Температура: <output id="temp-value">0.1</output></label><input id="temperature" type="range" min="0" max="1" step="0.1" value="0.1">
+      <button id="submit" type="submit">Сгенерировать</button><div id="error" class="error" role="alert"></div>
+    </form></section>
+    <section><div id="empty">Здесь появятся ER-диаграмма, структура, SQL и пояснение.</div><div id="result" class="hidden">
+      <h2 id="title"></h2><p id="meta" class="meta"></p>
+      <div class="result-block"><h3>ER-диаграмма</h3><img id="diagram" alt="ER-диаграмма"><p><a id="editor" target="_blank" rel="noopener">Открыть Mermaid-код в редакторе</a></p></div>
+      <div class="result-block"><h3>Структура таблиц</h3><div id="schema" class="schema"></div></div>
+      <div class="result-block"><h3>SQL-запрос</h3><pre id="sql"></pre></div>
+      <div class="result-block"><h3>Объяснение</h3><p id="explanation"></p><h3>Допущения</h3><p id="assumptions"></p></div>
+    </div></section>
+  </div>
+</main><script>
+const form=document.querySelector('#form'),button=document.querySelector('#submit'),errorBox=document.querySelector('#error');
+document.querySelector('#temperature').addEventListener('input',event=>document.querySelector('#temp-value').value=Number(event.target.value).toFixed(1));
+form.addEventListener('submit',async event=>{event.preventDefault();errorBox.textContent='';button.disabled=true;button.textContent='Генерирую…';try{const response=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:document.querySelector('#question').value,model:document.querySelector('#model').value,temperature:Number(document.querySelector('#temperature').value)})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Ошибка генерации');document.querySelector('#empty').classList.add('hidden');document.querySelector('#result').classList.remove('hidden');document.querySelector('#title').textContent=data.schemaTitle;document.querySelector('#meta').textContent=`${data.meta.providerLabel} · ${data.meta.modelLabel} · температура ${data.meta.temperature}`;document.querySelector('#diagram').src=data.diagram.imageUrl;document.querySelector('#editor').href=data.diagram.editorUrl;document.querySelector('#schema').textContent=data.tables.map(table=>`${table.name} — ${table.description}\n${table.columns.map(column=>`  ${column.name}: ${column.type}${column.key==='NONE'?'':' '+column.key}`).join('\n')}`).join('\n\n');document.querySelector('#sql').textContent=data.sql;document.querySelector('#explanation').textContent=data.explanation;document.querySelector('#assumptions').textContent=data.assumptions;}catch(error){errorBox.textContent=error.message;}finally{button.disabled=false;button.textContent='Сгенерировать';}});
+</script></body></html>

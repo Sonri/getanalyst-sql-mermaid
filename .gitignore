@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.netlify/
+.playwright/
+test-results/
+playwright-report/
+python/.venv/
+python/__pycache__/
+*.pyc
+.DS_Store

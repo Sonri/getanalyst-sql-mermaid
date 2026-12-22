@@ -1,0 +1,54 @@
+{
+  "app": {
+    "name": "Схема → SQL",
+    "questionMaxLength": 1000
+  },
+  "llm": {
+    "defaultModel": "gpt-4.1-mini",
+    "defaultTemperature": 0.1,
+    "timeoutSeconds": 90,
+    "maxTokens": 5000,
+    "providers": {
+      "openai": {
+        "label": "OpenAI",
+        "baseUrl": "https://api.openai.com/v1/chat/completions"
+      },
+      "yandex": {
+        "label": "Yandex Cloud",
+        "baseUrl": "https://ai.api.cloud.yandex.net/v1/chat/completions"
+      }
+    },
+    "models": [
+      {
+        "id": "gpt-4.1-mini",
+        "label": "GPT-4.1 mini",
+        "provider": "openai",
+        "structuredOutputs": true
+      },
+      {
+        "id": "gpt-4.1-nano",
+        "label": "GPT-4.1 nano",
+        "provider": "openai",
+        "structuredOutputs": true
+      },
+      {
+        "id": "yandexgpt-lite/latest",
+        "label": "YandexGPT Lite",
+        "provider": "yandex",
+        "structuredOutputs": false
+      },
+      {
+        "id": "yandexgpt/latest",
+        "label": "YandexGPT Pro",
+        "provider": "yandex",
+        "structuredOutputs": false
+      }
+    ]
+  },
+  "mermaid": {
+    "baseUrl": "https://mermaid.ink",
+    "editorBaseUrl": "https://mermaid.live/edit#pako:",
+    "theme": "neutral",
+    "backgroundColor": "F7F8F5"
+  }
+}
