@@ -160,15 +160,22 @@ Node-тесты не обращаются к платному LLM. Для про
 
 ## 7. GitHub
 
-Создайте публичный репозиторий, например `getanalyst-sql-mermaid`, без автоматически созданных файлов. Затем из корня проекта:
+Публичный репозиторий проекта: [Sonri/getanalyst-sql-mermaid](https://github.com/Sonri/getanalyst-sql-mermaid).
+
+Клонирование и установка:
 
 ```bash
-git init
+git clone https://github.com/Sonri/getanalyst-sql-mermaid.git
+cd getanalyst-sql-mermaid
+npm ci
+```
+
+Для отправки последующих изменений:
+
+```bash
 git add .
-git commit -m "Initial LLM ER and SQL generator"
-git branch -M main
-git remote add origin https://github.com/ВАШ_ЛОГИН/getanalyst-sql-mermaid.git
-git push -u origin main
+git commit -m "Описание изменения"
+git push
 ```
 
 Перед push проверьте:
