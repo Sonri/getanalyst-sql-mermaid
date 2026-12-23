@@ -9,6 +9,18 @@
   node_bundler = "esbuild"
   included_files = ["config.json"]
 
+# Браузер обращается к /api/generate, а Netlify выполняет серверную функцию.
+[[redirects]]
+  from = "/api/generate"
+  to = "/.netlify/functions/generate"
+  status = 200
+  force = true
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
 [[headers]]
   for = "/*"
   [headers.values]

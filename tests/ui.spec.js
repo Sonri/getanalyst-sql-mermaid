@@ -13,11 +13,21 @@ test("основной сценарий: элементы до ввода и п�
   await page.goto("/");
   await expect(page.getByLabel("Вопрос к данным")).toBeVisible();
   await expect(page.getByLabel("Модель LLM")).toBeVisible();
+  await expect(page.locator("#model option")).toHaveCount(4);
+  await expect(page.getByLabel("Модель LLM")).toHaveValue("gpt-4.1-mini");
   await expect(page.getByLabel("Температура")).toBeVisible();
   await expect(page.locator("#results")).toBeHidden();
 
-  await page.getByRole("button", { name: "Клиенты с 3+ заказами" }).click();
-  await expect(page.getByLabel("Вопрос к данным")).toHaveValue(/больше 3 заказов/);
+  const examples = [
+    ["Клиенты с 3+ заказами", /больше 3 заказов/],
+    ["Товары без заказов", /ни разу не заказывали/],
+    ["Выручка по месяцам", /последний год/]
+  ];
+  for (const [name, value] of examples) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(page.getByLabel("Вопрос к данным")).toHaveValue(value);
+  }
+  await page.getByRole("button", { name: "Клиенты с 3+ заказами", exact: true }).click();
   await page.getByRole("button", { name: "Сгенерировать", exact: true }).click();
   await expect(page.locator("#results")).toBeVisible();
   await expect(page.locator("#schema-title")).toHaveText("Клиенты и их заказы");

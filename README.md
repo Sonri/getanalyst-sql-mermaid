@@ -153,7 +153,7 @@ python app.py
 npm test                         # Node: схема, SQL, API, mock LLM, repair
 python -m unittest discover -s python -p "test_*.py" -v
 npx playwright install chromium  # один раз
-npm run test:ui                  # desktop, mobile, ошибки, диаграмма
+npm run test:ui                  # production dist: примеры, модели, mobile, ошибки, диаграмма
 npm run build
 ```
 
@@ -192,7 +192,7 @@ git status
 
 1. Зарегистрируйтесь в Netlify через GitHub.
 2. Выберите **Add new project → Import an existing project → GitHub** и репозиторий.
-3. Настройки уже заданы в `netlify.toml`: build command `npm run build`, publish directory `dist`, functions `netlify/functions`.
+3. Настройки уже заданы в `netlify.toml`: build command `npm run build`, publish directory `dist`, functions `netlify/functions` и rewrite `/api/generate` к серверной функции.
 4. В **Project configuration → Environment variables** добавьте `OPENAI_API_KEY` **или** пару `YANDEX_API_KEY` + `YANDEX_FOLDER_ID`. Переменные должны быть доступны Functions.
 5. Установите `DEMO_MODE=false` и запустите deploy. Если изменили переменные после деплоя, выполните redeploy.
 6. Проверьте один реальный запрос и вкладку Functions при ошибке.
