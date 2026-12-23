@@ -7,7 +7,7 @@
 
 > Приложение не подключается к реальной БД и не выполняет SQL. Схема всегда учебная и создаётся под вопрос.
 
-## 1. Что реализовано
+# Что реализовано
 
 До генерации доступны поле вопроса, примеры, селектор модели и ползунок температуры. После нажатия «Сгенерировать» появляются:
 
@@ -47,7 +47,7 @@ sequenceDiagram
 
 API-ключ нужен только выбранному LLM-провайдеру. Ключ хранится в `.env` локально или в переменных окружения Netlify и читается исключительно серверной функцией.
 
-## 2. Структура проекта
+## Структура проекта
 
 ```text
 app/
@@ -76,7 +76,7 @@ app/
 └── tests/                      # Node и Playwright-тесты
 ```
 
-## 3. Запуск JavaScript-версии в VS Code / Cursor
+## Запуск JavaScript-версии в VS Code / Cursor
 
 Требуется Node.js 22 или новее.
 
@@ -115,7 +115,7 @@ npm run build
 npm run preview
 ```
 
-## 4. Запуск Python-прототипа
+## Запуск Python-прототипа
 
 Требуется Python 3.11 или новее. `.env` общий с JS-версией и находится в корне проекта.
 
@@ -128,9 +128,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Откройте `http://127.0.0.1:5000`. Flask-версия использует тот же сценарий: один вызов, проверка результата, одна попытка исправления и Mermaid Ink. В JS включены strict Structured Outputs для поддерживаемых моделей OpenAI и проверенной YandexGPT Lite; Python-прототип использует режим `json_object`.
-
-## 5. Улучшения промптов и логики
+## Улучшения промптов и логики
 
 | Было в базовом подходе | Что изменено |
 |---|---|
@@ -147,7 +145,7 @@ python app.py
 
 Основной промпт находится в `shared/prompts.js`, Python-вариант — в `python/core.py`. Не переносите API-ключи в промпт или `config.json`.
 
-## 6. Тестирование
+## Тестирование
 
 ```bash
 npm test                         # Node: схема, SQL, API, mock LLM, repair
@@ -157,50 +155,9 @@ npm run test:ui                  # desktop, mobile, ошибки, диаграм
 npm run build
 ```
 
-Node-тесты не обращаются к платному LLM. Для проверки реального ключа выполните один запрос через UI и проверьте ответ выбранного провайдера. Доступность модели и тарификация зависят от аккаунта.
-
-## 7. GitHub
-
-Публичный репозиторий проекта: [Sonri/getanalyst-sql-mermaid](https://github.com/Sonri/getanalyst-sql-mermaid).
-
-Клонирование и установка:
-
-```bash
-git clone https://github.com/Sonri/getanalyst-sql-mermaid.git
-cd getanalyst-sql-mermaid
-npm ci
-```
-
-Для отправки последующих изменений:
-
-```bash
-git add .
-git commit -m "Описание изменения"
-git push
-```
-
-Перед push проверьте:
-
-```bash
-git status
-# .env, node_modules, dist и test-results должны игнорироваться.
-```
-
-Вместо публичного репозитория можно использовать приватный и выдать доступ `getanalyst@gmail.com` через **Settings → Collaborators**.
-
-## 8. Деплой в Netlify
-
-1. Зарегистрируйтесь в Netlify через GitHub.
-2. Выберите **Add new project → Import an existing project → GitHub** и репозиторий.
-3. Настройки уже заданы в `netlify.toml`: build command `npm run build`, publish directory `dist`, functions `netlify/functions`.
-4. В **Project configuration → Environment variables** добавьте `OPENAI_API_KEY` **или** пару `YANDEX_API_KEY` + `YANDEX_FOLDER_ID`. Переменные должны быть доступны Functions.
-5. Установите `DEMO_MODE=false` и запустите deploy. Если изменили переменные после деплоя, выполните redeploy.
-6. Проверьте один реальный запрос и вкладку Functions при ошибке.
-
-Не задавайте секреты в `netlify.toml`, `config.json` или переменных с префиксом `VITE_`: последние попадают в браузерную сборку.
+Node-тесты не обращаются к платному LLM. 
 
 ## Ограничения и безопасность
-
 - SQL-фильтр — учебная защита от очевидных write-операций, а не полноценный SQL-парсер и не основание для выполнения результата на реальной БД.
 - Публичный endpoint не имеет аутентификации и устойчивого rate limiting. Для публичной эксплуатации добавьте защиту от злоупотреблений и контроль расходов.
 - Вопрос отправляется выбранному LLM-провайдеру. Mermaid-код передаётся Mermaid Ink в URL; не используйте реальные персональные данные и конфиденциальные схемы.
