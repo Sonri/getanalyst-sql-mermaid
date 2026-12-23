@@ -49,6 +49,29 @@ class CoreTests(unittest.TestCase):
         with self.assertRaises(core.GenerationError):
             core.validate_result(result)
 
+    def test_unknown_sql_column_rejected(self):
+        result = valid_result()
+        result["sql"] = "SELECT c.middle_name FROM customers c;"
+        with self.assertRaisesRegex(core.GenerationError, "отсутствует в схеме"):
+            core.validate_result(result)
+
+    def test_join_without_aliases(self):
+        result = valid_result()
+        result["sql"] = (
+            "SELECT customers.customer_id, customers.full_name, COUNT(orders.order_id) "
+            "FROM customers JOIN orders ON customers.customer_id = orders.customer_id "
+            "GROUP BY customers.customer_id, customers.full_name HAVING COUNT(orders.order_id) > 3;"
+        )
+        self.assertIn("HAVING", core.validate_result(result)["sql"])
+
+    def test_cte_and_unknown_inner_table(self):
+        result = valid_result()
+        result["sql"] = "WITH x AS (SELECT customer_id FROM customers) SELECT x.customer_id FROM x;"
+        self.assertTrue(core.validate_result(result)["sql"].startswith("WITH x AS"))
+        result["sql"] = "WITH x AS (SELECT customer_id FROM missing_table) SELECT x.customer_id FROM x;"
+        with self.assertRaisesRegex(core.GenerationError, "неизвестную таблицу missing_table"):
+            core.validate_result(result)
+
     def test_json_fence(self):
         self.assertEqual(core.extract_json(f"```json\n{json.dumps(valid_result())}\n```")["schemaTitle"], "Клиенты и заказы")
 

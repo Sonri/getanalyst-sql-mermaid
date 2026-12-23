@@ -125,6 +125,36 @@ function validateSchema(result) {
   return tableMap;
 }
 
+function validateSqlReferences(sql, tableMap) {
+  const reserved = new Set(["JOIN", "WHERE", "GROUP", "ORDER", "HAVING", "LIMIT", "OFFSET", "ON", "LEFT", "RIGHT", "INNER", "OUTER", "FULL", "CROSS"]);
+  const aliases = new Map();
+  // CTE — временный набор строк, а не таблица схемы: его имя разрешаем в FROM/JOIN,
+  // но состав выходных полей здесь не выводим. Таблицы внутри CTE проверяются общим циклом.
+  const ctes = new Set([...sql.matchAll(/\b(?:WITH|,)\s*(?:RECURSIVE\s+)?([a-z][a-z0-9_]*)\s+AS\s*\(/gi)]
+    .map((match) => match[1].toLowerCase()));
+  // Ключевое слово после имени таблицы нельзя поглощать как алиас: иначе JOIN теряется.
+  const tablePattern = /\b(?:FROM|JOIN)\s+([a-z][a-z0-9_]*)(?:\s+(?:AS\s+)?(?!(?:JOIN|WHERE|GROUP|ORDER|HAVING|LIMIT|OFFSET|ON|LEFT|RIGHT|INNER|OUTER|FULL|CROSS)\b)([a-z][a-z0-9_]*))?/gi;
+  for (const match of sql.matchAll(tablePattern)) {
+    const table = match[1].toLowerCase();
+    let alias = match[2]?.toLowerCase();
+    if (reserved.has(alias?.toUpperCase())) alias = undefined;
+    if (!tableMap.has(table) && !ctes.has(table)) throw new GenerationError(`SQL использует неизвестную таблицу ${table}.`);
+    const schemaTable = tableMap.has(table) ? table : null;
+    aliases.set(table, schemaTable);
+    if (alias) aliases.set(alias, schemaTable);
+  }
+  for (const match of sql.matchAll(/\b([a-z][a-z0-9_]*)\.([a-z][a-z0-9_]*)\b/gi)) {
+    const qualifier = match[1].toLowerCase();
+    const column = match[2].toLowerCase();
+    if (!aliases.has(qualifier)) throw new GenerationError(`SQL использует неизвестный алиас ${qualifier}.`);
+    const table = aliases.get(qualifier);
+    if (table === null) continue;
+    if (!tableMap.get(table).columns.some((item) => item.name === column)) {
+      throw new GenerationError(`Поле ${qualifier}.${column} отсутствует в схеме.`);
+    }
+  }
+}
+
 export function validateGeneration(result) {
   if (!result || typeof result.relevant !== "boolean") {
     throw new GenerationError("Ответ LLM не содержит признак relevant.");
@@ -134,6 +164,7 @@ export function validateGeneration(result) {
   }
   const tableMap = validateSchema(result);
   const sql = validateReadOnlySql(result.sql);
+  validateSqlReferences(sql, tableMap);
   if (![...tableMap.keys()].some((table) => new RegExp(`\\b${table}\\b`, "i").test(sql))) {
     throw new GenerationError("SQL не ссылается ни на одну таблицу созданной схемы.");
   }

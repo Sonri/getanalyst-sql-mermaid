@@ -35,7 +35,7 @@
         "id": "yandexgpt-lite/latest",
         "label": "YandexGPT Lite",
         "provider": "yandex",
-        "structuredOutputs": false
+        "structuredOutputs": true
       },
       {
         "id": "yandexgpt/latest",

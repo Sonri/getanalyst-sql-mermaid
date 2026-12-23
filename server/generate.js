@@ -58,6 +58,8 @@ async function callLlm(messages, model, temperature, env) {
       type: "json_schema",
       json_schema: { name: "database_sql_answer", strict: true, schema: generationJsonSchema }
     };
+  } else {
+    payload.response_format = { type: "json_object" };
   }
 
   let response;

@@ -34,12 +34,35 @@ test("извлекает JSON из Markdown и проверяет согласо
   assert.match(result.sql, /HAVING COUNT/);
 });
 
+test("отклоняет SQL с неизвестными полями и таблицами", () => {
+  const missingColumn = valid();
+  missingColumn.sql = "SELECT c.middle_name FROM customers AS c JOIN orders AS o ON o.customer_id = c.customer_id;";
+  assert.throws(() => validateGeneration(missingColumn), /отсутствует в схеме/);
+  const unknownTable = valid();
+  unknownTable.sql = "SELECT * FROM archive_orders;";
+  assert.throws(() => validateGeneration(unknownTable), /неизвестную таблицу/);
+});
+
+test("проверяет JOIN без алиасов, не поглощая ключевые слова", () => {
+  const withoutAliases = valid();
+  withoutAliases.sql = "SELECT customers.customer_id, customers.full_name, COUNT(orders.order_id) AS order_count FROM customers JOIN orders ON customers.customer_id = orders.customer_id GROUP BY customers.customer_id, customers.full_name HAVING COUNT(orders.order_id) > 3;";
+  assert.match(validateGeneration(withoutAliases).sql, /HAVING COUNT/);
+});
+
+test("разрешает CTE и проверяет таблицы внутри него", () => {
+  const withCte = valid();
+  withCte.sql = "WITH x AS (SELECT customer_id FROM customers) SELECT x.customer_id FROM x;";
+  assert.match(validateGeneration(withCte).sql, /^WITH x AS/);
+  withCte.sql = "WITH x AS (SELECT customer_id FROM missing_table) SELECT x.customer_id FROM x;";
+  assert.throws(() => validateGeneration(withCte), /неизвестную таблицу missing_table/);
+});
+
 test("отклоняет FK без связи и SQL вне схемы", () => {
   const withoutRelation = valid();
   withoutRelation.relationships = [];
   assert.throws(() => validateGeneration(withoutRelation), /хотя бы одна связь/);
   const unknownSql = valid();
-  unknownSql.sql = "SELECT * FROM secret_table;";
+  unknownSql.sql = "SELECT 1;";
   assert.throws(() => validateGeneration(unknownSql), /не ссылается/);
 });
 

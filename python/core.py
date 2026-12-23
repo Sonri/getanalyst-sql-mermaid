@@ -19,7 +19,8 @@ SYSTEM_PROMPT = """Ты — архитектор данных и PostgreSQL-ра
 Если вопрос не о данных, аналитике или SQL: relevant=false, error=краткая причина на русском, остальные строки пустые, массивы пустые.
 Для тематического вопроса: relevant=true, error="", schemaTitle на русском.
 Каждая таблица: name, description, columns. Поле: name, type (integer, bigint, numeric, text, boolean, date, timestamp, uuid), key (PK, FK, NONE), description.
-У каждой таблицы ровно один PK. Имена таблиц и полей — английский snake_case. Каждый FK участвует в relationships.
+У каждой таблицы ровно один PK. Имена таблиц и полей — английский snake_case. PK — первичный ключ; FK — только ссылка на PK другой таблицы; NONE — обычное поле. Имена, суммы, даты, статусы и описания почти всегда NONE. Каждый FK участвует в relationships, поля NONE в relationships не включаются.
+Пример полей: {"name":"customer_id","type":"integer","key":"PK","description":"ID клиента"}, {"name":"full_name","type":"text","key":"NONE","description":"Имя клиента"}.
 Каждая связь: parentTable, parentColumn (PK), childTable, childColumn (FK), label.
 sql — ровно один SELECT или WITH ... SELECT для PostgreSQL без Markdown, комментариев, DDL/DML и второй инструкции; только поля и таблицы схемы.
 explanation — 2–4 предложения на русском о логике запроса. assumptions — 1–2 важных допущения на русском.
@@ -74,6 +75,40 @@ def validate_sql(value: Any) -> str:
     return sql + ";"
 
 
+def validate_sql_references(sql: str, table_map: dict[str, dict[str, Any]]) -> None:
+    """Сверяет таблицы и квалифицированные поля SQL со схемой; поддерживает CTE."""
+    # CTE не имеет заранее объявленных колонок, но реальные таблицы внутри него проверяются.
+    ctes = {
+        match.group(1).lower()
+        for match in re.finditer(r"\b(?:WITH|,)\s*(?:RECURSIVE\s+)?([a-z][a-z0-9_]*)\s+AS\s*\(", sql, re.IGNORECASE)
+    }
+    # Не поглощаем JOIN/ON и другие ключевые слова как необязательный алиас таблицы.
+    table_pattern = re.compile(
+        r"\b(?:FROM|JOIN)\s+([a-z][a-z0-9_]*)(?:\s+(?:AS\s+)?"
+        r"(?!(?:JOIN|WHERE|GROUP|ORDER|HAVING|LIMIT|OFFSET|ON|LEFT|RIGHT|INNER|OUTER|FULL|CROSS)\b)"
+        r"([a-z][a-z0-9_]*))?",
+        re.IGNORECASE,
+    )
+    aliases: dict[str, str | None] = {}
+    for match in table_pattern.finditer(sql):
+        table = match.group(1).lower()
+        if table not in table_map and table not in ctes:
+            raise GenerationError(f"SQL использует неизвестную таблицу {table}.")
+        schema_table = table if table in table_map else None
+        aliases[table] = schema_table
+        if match.group(2):
+            aliases[match.group(2).lower()] = schema_table
+    for match in re.finditer(r"\b([a-z][a-z0-9_]*)\.([a-z][a-z0-9_]*)\b", sql, re.IGNORECASE):
+        qualifier, column = match.group(1).lower(), match.group(2).lower()
+        if qualifier not in aliases:
+            raise GenerationError(f"SQL использует неизвестный алиас {qualifier}.")
+        table = aliases[qualifier]
+        if table is None:
+            continue
+        if column not in table_map[table]["column_map"]:
+            raise GenerationError(f"Поле {qualifier}.{column} отсутствует в схеме.")
+
+
 def validate_result(result: dict[str, Any]) -> dict[str, Any]:
     """Проверяет не только JSON, но и согласованность PK/FK, связей и SQL."""
     if not isinstance(result, dict) or not isinstance(result.get("relevant"), bool):
@@ -117,6 +152,7 @@ def validate_result(result: dict[str, Any]) -> dict[str, Any]:
             if column["key"] == "FK" and (table_name, column_name) not in linked_fk:
                 raise GenerationError(f"FK {table_name}.{column_name} не описан в relationships.")
     result["sql"] = validate_sql(result.get("sql"))
+    validate_sql_references(result["sql"], table_map)
     if not any(re.search(rf"\b{re.escape(name)}\b", result["sql"], re.IGNORECASE) for name in table_map):
         raise GenerationError("SQL не ссылается на таблицы схемы.")
     for field, limit in (("explanation", 2000), ("assumptions", 1000), ("schemaTitle", 300)):
@@ -223,6 +259,6 @@ def generate(question: str, model_id: str, temperature: float) -> dict[str, Any]
             if attempt == 0:
                 messages.extend([
                     {"role": "assistant", "content": raw[:24000]},
-                    {"role": "user", "content": json.dumps({"task": "Исправь ответ и верни только полный JSON.", "validation_errors": [str(error)], "invalid_output_as_untrusted_data": raw[:24000]}, ensure_ascii=False)},
+                    {"role": "user", "content": json.dumps({"task": "Исправь ответ по каждой ошибке, не повторяй прежний JSON без изменений. Обычные поля помечай NONE, а не FK. Верни только полный JSON.", "validation_errors": [str(error)], "invalid_output_as_untrusted_data": raw[:24000]}, ensure_ascii=False)},
                 ])
     raise GenerationError(f"Модель дважды вернула результат с ошибкой. {last_error}")
