@@ -9,12 +9,9 @@
   node_bundler = "esbuild"
   included_files = ["config.json"]
 
-# Браузер обращается к /api/generate, а Netlify выполняет серверную функцию.
-[[redirects]]
-  from = "/api/generate"
-  to = "/.netlify/functions/generate"
-  status = 200
-  force = true
+# Маршрут /api/generate задан в netlify/functions/generate.js.
+# Дополнительный redirect на /.netlify/functions/generate нельзя добавлять:
+# при собственном path стандартный URL функции отключается.
 
 [[headers]]
   for = "/assets/*"
