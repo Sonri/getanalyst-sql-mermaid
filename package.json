@@ -6,7 +6,7 @@
   "description": "Генератор учебной ER-схемы и read-only SQL через LLM и Mermaid Ink",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/inline-entry.mjs",
     "preview": "vite preview",
     "test": "node --test tests/*.test.js",
     "test:ui": "playwright test"
