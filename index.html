@@ -139,6 +139,7 @@
 
   <footer class="shell footer"><p>Учебный проект: LLM + JavaScript + Netlify Functions + Mermaid Ink</p><p>Схема предположительная — сверяйте SQL с реальной БД.</p></footer>
   <div class="toast" id="toast" role="status" hidden></div>
-  <script type="module" src="/src/main.js"></script>
+  <!-- async не даёт необязательному Netlify HUD блокировать запуск приложения. -->
+  <script type="module" async src="/src/main.js"></script>
 </body>
 </html>

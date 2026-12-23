@@ -6,6 +6,7 @@ import {
   ShieldCheck, Sparkles, createIcons
 } from "lucide";
 
+function initApp() {
 const icons = { ArrowUpRight, ChevronDown, CircleHelp, Code2, Copy, Database, ExternalLink, ImageOff, LockKeyhole, MessageCircleMore, MessageSquareText, Network, ShieldCheck, Sparkles };
 const refreshIcons = () => createIcons({ icons, attrs: { "aria-hidden": "true" } });
 
@@ -208,3 +209,21 @@ $("#diagram-image").addEventListener("load", () => {
 
 populateModels();
 refreshIcons();
+}
+
+// Async-модуль может выполниться в head до разбора body. Ждём только форму,
+// а не DOMContentLoaded: последний может быть задержан сторонним HUD хостинга.
+function bootstrap() {
+  if (document.querySelector("#query-form")) {
+    initApp();
+    return;
+  }
+  const observer = new MutationObserver(() => {
+    if (!document.querySelector("#query-form")) return;
+    observer.disconnect();
+    initApp();
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+}
+
+bootstrap();

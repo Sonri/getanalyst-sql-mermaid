@@ -56,6 +56,31 @@ test("пустой ввод и ошибка сервера доступны по
   await expect(page.locator("#form-error")).toHaveText("Вопрос не относится к анализу данных.");
 });
 
+test("зависший сторонний HUD не блокирует запуск приложения", async ({ page }) => {
+  const pageErrors = [];
+  let releaseHud;
+  const hudGate = new Promise((resolve) => { releaseHud = resolve; });
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await page.route("http://127.0.0.1:4173/", async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    await route.fulfill({ response, body: html.replace("</body>", '<script src="/hanging-hud.js"></script></body>') });
+  });
+  await page.route("**/hanging-hud.js", async (route) => {
+    await hudGate;
+    await route.abort();
+  });
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(page.locator("#model option")).toHaveCount(4, { timeout: 5000 });
+    await page.getByRole("button", { name: "Клиенты с 3+ заказами", exact: true }).click();
+    await expect(page.getByLabel("Вопрос к данным")).toHaveValue(/больше 3 заказов/);
+    expect(pageErrors).toEqual([]);
+  } finally {
+    releaseHud();
+  }
+});
+
 test("мобильный viewport не имеет горизонтального скролла", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.route("https://mermaid.ink/**", (route) => route.abort());
